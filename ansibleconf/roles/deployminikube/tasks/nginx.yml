@@ -1,0 +1,20 @@
+- name: Installer Nginx
+  yum:
+    name: nginx
+    state: present
+  become: yes
+
+- name: Démarrer Nginx
+  service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: creer le fichier de configuration k8s-ingress.conf
+  command: touch /etc/nginx/conf.d/k8s-ingress.conf
+
+- name: Déployer la configuration Nginx
+  template:
+    src: k8s-ingress.conf.j2
+    dest: /etc/nginx/conf.d/k8s-ingress.conf
+  notify: restart nginx

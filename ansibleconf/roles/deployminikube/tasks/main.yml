@@ -1,0 +1,68 @@
+---
+- name: update and upgrade the system
+  yum:
+    name: '*'
+    state: latest
+  when: executeTask
+
+- include_tasks: awscli.yml
+  when: executeTask
+
+- name: Install Docker
+  yum:
+    name: docker
+    state: present 
+  when: executeTask
+
+- name: Start Docker service
+  service:
+    name: docker
+    state: started
+    enabled: true
+  when: executeTask
+
+- name: Add ec2-user to Docker group
+  user:
+    name: ec2-user
+    groups: docker
+    append: true
+  when: executeTask
+
+- name: Reconnect to apply new group membership
+  meta: reset_connection
+
+- name: Install kubectl
+  get_url:
+    url: https://storage.googleapis.com/kubernetes-release/release/v1.21.0/bin/linux/amd64/kubectl
+    dest: /usr/local/bin/kubectl
+    mode: '0755'
+  when: executeTask
+
+- name: Install Minikube
+  get_url:
+    url: https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+    dest: /usr/local/bin/minikube
+    mode: '0755'
+  when: executeTask
+
+- name: Start Minikube
+  become_user: ec2-user
+  command: minikube start
+
+- name: enable Minikube addons
+  become_user: ec2-user
+  command: minikube addons enable ingress
+
+- name: Get Ingress NodePort for port 80
+  become_user: ec2-user
+  command: kubectl get svc ingress-nginx-controller -n ingress-nginx -o jsonpath='{.spec.ports[?(@.port==80)].nodePort}'
+  register: ingress_nodeport
+  when: doTask
+
+- name: Set NodePort as a fact
+  set_fact:
+    nginx_nodeport: "{{ ingress_nodeport.stdout }}"
+  when: doTask
+
+#- include_tasks: nginx.yml
+#  when: executeTask

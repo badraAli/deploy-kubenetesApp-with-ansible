@@ -1,0 +1,4 @@
+executeTask: true
+doTask: false
+webappDomain: "app.cybersectutorial.com"
+ingressNginxPort: "31206"

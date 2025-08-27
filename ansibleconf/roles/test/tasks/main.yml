@@ -1,0 +1,12 @@
+---
+- name: Get Ingress NodePort for port 80
+  command: kubectl get svc ingress-nginx-controller -n ingress-nginx -o jsonpath='{.spec.ports[?(@.port==80)].nodePort}'
+  register: ingress_nodeport
+
+- name: Set NodePort as a fact
+  set_fact:
+    nginx_nodeport: "{{ ingress_nodeport.stdout }}"
+
+- name: Debug the NodePort
+  debug:
+    msg: "Ingress NodePort for HTTP is {{ nginx_nodeport }}"

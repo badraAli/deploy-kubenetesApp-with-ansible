@@ -1,0 +1,25 @@
+---
+- name: Compress {{ projectPath }}/kubernetesconf/ into {{ projectPath }}/{{ zipFileName }}
+  become: false
+  archive:
+    path: "{{ projectPath }}/kubernetesconf/"
+    dest: "{{ projectPath }}/{{ zipFileName }}"
+    format: zip
+  delegate_to: localhost
+
+- name: Copy {{ projectPath }}/{{ zipFileName }} to {{ destinationPath }}
+  copy:
+    src: "{{ projectPath }}/{{ zipFileName }}"
+    dest: "{{ destinationPath }}"
+    mode: '770'
+
+- name: Unzip {{ destinationPath }}/{{ zipFileName }} to {{ destinationPath }}
+  unarchive:
+    src: "{{ destinationPath }}/{{ zipFileName }}"
+    dest: "{{ destinationPath }}"
+    remote_src: yes # Indicates that the source file is already on the remote host
+
+- name: Remove {{ destinationPath }}/{{ zipFileName }} after unzipping
+  file:
+    dest: "{{ destinationPath }}/{{ zipFileName }}"
+    state: absent 

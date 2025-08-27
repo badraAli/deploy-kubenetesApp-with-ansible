@@ -1,0 +1,21 @@
+---
+- name: install aws CLI on amazon linux 2 EC2 instance
+  yum:
+    name: aws-cli
+    state: present
+  when: executeTask
+
+- name: configure aws access key id
+  become_user: ec2-user
+  command: aws configure set aws_access_key_id {{ # }}
+  when: executeTask
+
+- name: configure aws secret access key
+  become_user: ec2-user
+  command: aws configure set aws_secret_access_key {{ # }}
+  when: executeTask
+
+- name: configure aws region
+  become_user: ec2-user
+  command: aws configure set region us-east-1
+  when: executeTask

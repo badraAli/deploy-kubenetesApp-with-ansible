@@ -1,0 +1,9 @@
+---
+- name: test playbook
+  hosts: serverminikube
+  become: true
+  roles:
+    - deployminikube
+    #- deployzip
+    - deployapp
+    #- test

@@ -1,0 +1,54 @@
+---
+- name: create configmap for database initialization scripts
+  become_user: ec2-user
+  command: kubectl create configmap db-init-scripts --from-file={{ destinationPath }}/db-init.sql
+  when: executeTask
+
+- name: create configmap on remote server
+  become_user: ec2-user
+  command: kubectl apply -f {{ destinationPath }}/react-node-app-deployement/configmaps/app-configs.yaml
+  when: executeTask
+
+- name: create secrets on remote server
+  become_user: ec2-user
+  command: kubectl apply -f {{ destinationPath }}/react-node-app-deployement/secrets/app-secrets.yaml
+  when: executeTask
+
+- name: create ecr secret
+  become_user: ec2-user
+  shell: |
+    aws ecr get-login-password --region us-east-1 | \
+    kubectl create secret docker-registry ecr-secret \
+    --docker-server=891377325592.dkr.ecr.us-east-1.amazonaws.com \
+    --docker-username=AWS \
+    --docker-password=$(aws ecr get-login-password --region us-east-1) \
+    --docker-email=ardabali.b@gmail.com
+  when: doTask
+
+- name: create database Deployment and Service  
+  become_user: ec2-user
+  command: kubectl apply -f {{ destinationPath }}/react-node-app-deployement/deployments/database/database-deployment.yaml
+  when: executeTask
+
+- name: wait for 20s
+  pause:
+    seconds: 20
+
+- name: create backend Deployment and Service
+  become_user: ec2-user
+  command: kubectl apply -f {{ destinationPath }}/react-node-app-deployement/deployments/backend/backend-deployment.yaml
+  when: executeTask
+
+- name: wait for 10s
+  pause:
+    seconds: 10
+
+- name: create frontend Deployment and Service
+  become_user: ec2-user
+  command: kubectl apply -f {{ destinationPath }}/react-node-app-deployement/deployments/frontend/frontend-deployment.yaml
+  when: executeTask
+
+- name: create ingress resource
+  become_user: ec2-user
+  command: kubectl apply -f {{ destinationPath }}/app-ingress.yaml
+  when: executeTask
